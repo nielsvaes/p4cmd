@@ -1059,23 +1059,28 @@ class P4Client(object):
         return self.add_or_edit_files(all_files, changelist=changelist)
 
     @validate_not_empty
-    def add_or_edit_files(self, file_list, changelist="default"):
+    def add_or_edit_files(self, file_list, changelist="default", reopen=False):
         """
         Marks the files in file_list for add if they are new, or edit if they are already versioned
 
         :param file_list: *list* (ideally)
         :param changelist: *string* or *int* changelist number or description. Will be made if it doesn't exist.*string* or *int* changelist number
+        :param reopen: *bool* also move files that are already open in another changelist to changelist. By default
+        they stay where they are
         :return: *list* of info dictionaries
         """
         file_list = convert_to_list(file_list)
 
         files_for_add = []
         files_for_checkout = []
+        files_for_reopen = []
         all_info_dicts = []
 
         p4files = self.files_to_p4files(file_list, allow_invalid_files=True)
         for p4file in p4files:
             if p4file.is_checked_out():
+                if reopen:
+                    files_for_reopen.append(p4file.depot_file_path)
                 continue
             if p4file.is_local_only():
                 files_for_add.append(p4file.local_file_path)
@@ -1087,6 +1092,9 @@ class P4Client(object):
 
         if files_for_checkout:
             all_info_dicts.extend(self.edit_files(files_for_checkout, changelist=changelist))
+
+        if files_for_reopen:
+            all_info_dicts.extend(self.move_files_to_changelist(files_for_reopen, changelist=changelist))
 
         return all_info_dicts
 
