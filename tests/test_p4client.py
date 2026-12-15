@@ -410,6 +410,32 @@ def test_add_or_edit_files_skips_all_checked_out(p4client):
     mock_edit.assert_not_called()
 
 
+def test_add_or_edit_files_reopen_moves_open_files(p4client):
+    """With reopen=True, files already open move to the changelist; new and versioned files are added and edited."""
+    local_file = P4File()
+    local_file._local_file_path = "/fake/project/new_file.txt"
+    local_file._raw_data = "- no such file(s)"
+
+    depot_file = P4File()
+    depot_file._local_file_path = "/fake/project/existing.txt"
+    depot_file._depot_file_path = "//depot/project/existing.txt"
+
+    open_file = P4File()
+    open_file._depot_file_path = "//depot/project/open.txt"
+    open_file._action = "edit"
+
+    with patch.object(p4client, "files_to_p4files", return_value=[local_file, depot_file, open_file]):
+        with patch.object(p4client, "add_files", return_value=[{"add": 1}]) as mock_add:
+            with patch.object(p4client, "edit_files", return_value=[{"edit": 1}]) as mock_edit:
+                with patch.object(p4client, "move_files_to_changelist", return_value=[{"reopen": 1}]) as mock_move:
+                    result = p4client.add_or_edit_files(["/fake/project/new_file.txt"], changelist="My CL", reopen=True)
+
+    mock_add.assert_called_once_with(["/fake/project/new_file.txt"], changelist="My CL")
+    mock_edit.assert_called_once_with(["//depot/project/existing.txt"], changelist="My CL")
+    mock_move.assert_called_once_with(["//depot/project/open.txt"], changelist="My CL")
+    assert result == [{"add": 1}, {"edit": 1}, {"reopen": 1}]
+
+
 # ---------------------------------------------------------------------------
 # reconcile_offline_files
 # ---------------------------------------------------------------------------

@@ -98,7 +98,7 @@ The old `silent=True` constructor kwarg is deprecated and now a no-op — config
 
 | Method | Description |
 |---|---|
-| `add_or_edit_files(file_list, changelist="default")` | Add new files or check out existing ones — auto-detects which |
+| `add_or_edit_files(file_list, changelist="default", reopen=False)` | Add new files or check out existing ones — auto-detects which. With `reopen=True`, files already open in another changelist move to this one |
 | `add_or_edit_folders(folders, include_subfolders=True, changelist="default")` | Same as above, for entire folders |
 | `add_files(file_list, changelist="default")` | Mark files for add |
 | `edit_files(file_list, changelist="default")` | Mark files for edit |
